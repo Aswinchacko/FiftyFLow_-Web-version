@@ -1,0 +1,93 @@
+.layout {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  position: relative;
+}
+.layout::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: 
+    radial-gradient(ellipse 60% 40% at 50% 0%, rgba(99, 102, 241, .08), transparent 60%),
+    radial-gradient(ellipse 40% 30% at 100% 100%, rgba(139, 92, 246, .05), transparent 50%);
+  pointer-events: none;
+  z-index: 0;
+}
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  position: relative;
+  z-index: 1;
+}
+
+.bottom-nav {
+  position: fixed;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+  max-width: 480px;
+  z-index: 100;
+  display: flex;
+  justify-content: space-around;
+  align-items: stretch;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0));
+  background: #1a1a1f;
+  border-top: 1px solid rgba(255, 255, 255, .1);
+  box-shadow: 0 -2px 12px rgba(0, 0, 0, .5);
+}
+.nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 10px;
+  transition: color 0.2s ease, background 0.2s ease;
+  color: rgba(255, 255, 255, .45);
+  text-decoration: none;
+}
+.nav-item:active { transform: scale(0.96); }
+.nav-item:hover {
+  color: rgba(255, 255, 255, .8);
+  background: rgba(255, 255, 255, .04);
+}
+.nav-item.active {
+  color: var(--accent-light);
+  background: rgba(99, 102, 241, .15);
+}
+.nav-item.active .nav-label {
+  color: var(--accent-light);
+  font-weight: 600;
+}
+.nav-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.nav-label {
+  font-size: 0.7rem;
+  font-weight: 500;
+  color: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.loading-screen {
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1rem;
+  color: var(--muted);
+}
