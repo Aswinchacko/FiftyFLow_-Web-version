@@ -9,14 +9,24 @@ export default function Register() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
   const { register } = useAuth()
   const navigate = useNavigate()
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault()
     if (!name.trim() || !email.trim()) return
-    register(name, email, password)
-    navigate('/')
+    setError('')
+    setLoading(true)
+    try {
+      await register(name, email, password)
+      navigate('/')
+    } catch (err) {
+      setError(err.message || 'Registration failed')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -34,7 +44,7 @@ export default function Register() {
               type="text"
               placeholder="Name"
               value={name}
-              onChange={e => setName(e.target.value)}
+              onChange={e => { setName(e.target.value); setError('') }}
               autoComplete="name"
               required
             />
@@ -45,7 +55,7 @@ export default function Register() {
               type="email"
               placeholder="Email"
               value={email}
-              onChange={e => setEmail(e.target.value)}
+              onChange={e => { setEmail(e.target.value); setError('') }}
               autoComplete="email"
               required
             />
@@ -56,7 +66,7 @@ export default function Register() {
               type={showPassword ? 'text' : 'password'}
               placeholder="Password"
               value={password}
-              onChange={e => setPassword(e.target.value)}
+              onChange={e => { setPassword(e.target.value); setError('') }}
               autoComplete="new-password"
             />
             <button
@@ -68,7 +78,8 @@ export default function Register() {
               <Icon name={showPassword ? 'eyeOff' : 'eye'} size={20} />
             </button>
           </div>
-          <button type="submit" className="btn-primary">Sign up</button>
+          {error && <p className="auth-error">{error}</p>}
+          <button type="submit" className="btn-primary" disabled={loading}>{loading ? 'Creating account…' : 'Sign up'}</button>
         </form>
         <p className="auth-switch">
           Already have an account?<Link to="/login">Sign in</Link>

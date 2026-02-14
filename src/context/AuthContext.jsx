@@ -1,43 +1,63 @@
 import { createContext, useContext, useState, useEffect } from 'react'
+import { api, setTokens, clearTokens } from '../api/client'
 
 const AuthContext = createContext(null)
-const STORAGE_KEY = 'expense_tracker_user'
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored) {
-      try {
-        setUser(JSON.parse(stored))
-      } catch {}
-    }
-    setLoading(false)
+    const onExpired = () => setUser(null)
+    window.addEventListener('auth:session-expired', onExpired)
+    return () => window.removeEventListener('auth:session-expired', onExpired)
   }, [])
 
-  const login = (email, password) => {
-    const u = { id: crypto.randomUUID(), name: email.split('@')[0], email }
+  useEffect(() => {
+    let cancelled = false
+    const init = async () => {
+      const token = localStorage.getItem('expense_tracker_access_token')
+      if (!token) {
+        setLoading(false)
+        return
+      }
+      try {
+        const u = await api.authMe()
+        if (!cancelled && u) setUser(u)
+        else if (!u) clearTokens()
+      } catch {
+        if (!cancelled) clearTokens()
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+    init()
+    return () => { cancelled = true }
+  }, [])
+
+  const login = async (email, password) => {
+    const { user: u, accessToken, refreshToken } = await api.authLogin(email, password)
+    setTokens(accessToken, refreshToken)
     setUser(u)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(u))
     return u
   }
 
-  const register = (name, email, password) => {
-    const u = { id: crypto.randomUUID(), name, email }
+  const register = async (name, email, password) => {
+    const { user: u, accessToken, refreshToken } = await api.authRegister(name, email, password)
+    setTokens(accessToken, refreshToken)
     setUser(u)
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(u))
     return u
   }
 
-  const logout = () => {
+  const logout = async () => {
+    await api.authLogout()
     setUser(null)
-    localStorage.removeItem(STORAGE_KEY)
   }
+
+  const updateUser = (u) => setUser(prev => prev ? { ...prev, ...u } : null)
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+    <AuthContext.Provider value={{ user, login, register, logout, updateUser, loading }}>
       {children}
     </AuthContext.Provider>
   )

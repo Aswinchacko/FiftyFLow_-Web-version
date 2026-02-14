@@ -39,14 +39,15 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 20                                                                                                                                                                                                                                                                                     px;
-  background: linear-gradient(135deg, rgba(99, 102, 241, .25) 0%, rgba(139, 92, 246, .2) 100%);
-  border: 1px solid rgba(129, 140, 248, .3);
+  gap: 20px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, .15) 0%, rgba(139, 92, 246, .12) 100%);
+  border: 1px solid rgba(255, 255, 255, .08);
   color: #fff;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: 18px 22px;
   min-height: 56px;
   margin-bottom: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .04);
 }
 .card-chip {
   display: flex;
@@ -111,14 +112,14 @@
 .tx-row {
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  padding: 18px 20px;
   margin-bottom: 10px;
-  min-height: 56px;
-  transition: background var(--transition);
+  min-height: 60px;
+  transition: all var(--transition);
 }
 .tx-row:active { background: var(--surface-hover); }
 .tx-avatar {
@@ -146,3 +147,29 @@
 }
 .tx-amount.positive { color: var(--success); }
 .tx-amount.negative { color: var(--danger); }
+
+.tx-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.tx-action-btn {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  transition: all var(--transition);
+}
+.tx-action-btn:active:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--text);
+  transform: scale(0.94);
+}
+.tx-action-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.tx-action-delete:active:not(:disabled) { color: var(--danger); }

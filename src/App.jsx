@@ -1,7 +1,9 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
+import { useData } from './context/DataContext'
 import Login from './pages/Login'
 import Register from './pages/Register'
+import Onboarding from './pages/Onboarding'
 import Layout from './components/Layout'
 import Dashboard from './pages/Dashboard'
 import Transactions from './pages/Transactions'
@@ -10,8 +12,11 @@ import Settings from './pages/Settings'
 
 function ProtectedRoute({ children }) {
   const { user, loading } = useAuth()
+  const { monthlyBudget, loading: dataLoading } = useData()
   if (loading) return <div className="loading-screen">Loading…</div>
   if (!user) return <Navigate to="/login" replace />
+  const needsOnboarding = !user.name?.trim() || monthlyBudget === 0
+  if (!dataLoading && needsOnboarding) return <Onboarding />
   return children
 }
 

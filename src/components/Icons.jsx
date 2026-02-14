@@ -1,5 +1,6 @@
 import {
   Bell,
+  Pencil,
   Settings,
   Send,
   ArrowLeftRight,
@@ -26,6 +27,7 @@ import {
 
 const iconMap = {
   bell: Bell,
+  pencil: Pencil,
   settings: Settings,
   send: Send,
   transfer: ArrowLeftRight,

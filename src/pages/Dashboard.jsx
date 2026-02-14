@@ -8,7 +8,7 @@ import './Dashboard.css'
 
 export default function Dashboard() {
   const { user } = useAuth()
-  const { transactions, balance, dailyChange } = useData()
+  const { transactions, balance, dailyChange, budgetLimits, monthSpending, budgetRule } = useData()
   const navigate = useNavigate()
   const latest = transactions.slice(0, 5)
   const greeting = getGreeting()
@@ -22,7 +22,7 @@ export default function Dashboard() {
           <span className="dash-greeting-name">{displayName}</span>
         </div>
         <div className="header-actions">
-          <button className="icon-btn" onClick={() => navigate('/settings')} aria-label="Settings"><Icon name="settings" size={20} /></button>
+          <button className="icon-btn icon-btn-focus" onClick={() => navigate('/settings')} aria-label="Settings"><Icon name="settings" size={20} /></button>
         </div>
       </header>
 
@@ -32,19 +32,38 @@ export default function Dashboard() {
         <span className={`balance-change ${dailyChange >= 0 ? 'positive' : 'negative'}`}>
           {formatINRShort(dailyChange)} today
         </span>
-        <div className="quick-actions">
-          <button className="quick-action" onClick={() => navigate('/add?type=expense')}>
-            <span className="qa-icon"><Icon name="pay" size={22} /></span>
-            <span>Pay</span>
-          </button>
-          <button className="quick-action" onClick={() => navigate('/add?type=transfer')}>
-            <span className="qa-icon"><Icon name="transfer" size={22} /></span>
-            <span>Transfer</span>
-          </button>
-          <button className="quick-action" onClick={() => navigate('/add?type=income')}>
-            <span className="qa-icon"><Icon name="receive" size={22} /></span>
-            <span>Receive</span>
-          </button>
+        <div className="budget-metrics">
+          {[
+            { key: 'needs', label: 'Needs', pct: budgetRule.needs, limit: budgetLimits.needs, spent: monthSpending.needs },
+            { key: 'wants', label: 'Wants', pct: budgetRule.wants, limit: budgetLimits.wants, spent: monthSpending.wants },
+            { key: 'savings', label: 'Savings', pct: budgetRule.savings, limit: budgetLimits.savings, spent: monthSpending.savings },
+          ].map(({ key, label, pct, limit, spent }) => {
+            const left = Math.max(0, limit - spent)
+            const over = spent > limit
+            return (
+              <button
+                key={key}
+                className="budget-metric"
+                onClick={() => navigate(`/add?type=expense&category=${key}`)}
+              >
+                <span className="bm-label">{label} {pct}%</span>
+                <span className={`bm-value ${over ? 'over' : ''}`}>
+                  {limit > 0 ? `₹${Math.round(left).toLocaleString('en-IN')}` : '—'} left
+                </span>
+                {limit > 0 && (
+                  <div className="bm-bar">
+                    <div
+                      className="bm-fill"
+                      style={{
+                        width: `${Math.min(100, limit > 0 ? (spent / limit) * 100 : 0)}%`,
+                        background: over ? 'var(--danger)' : 'rgba(255,255,255,.4)',
+                      }}
+                    />
+                  </div>
+                )}
+              </button>
+            )
+          })}
         </div>
       </section>
 
@@ -71,6 +90,9 @@ export default function Dashboard() {
         </div>
       </section>
 
+      <button className="dash-fab" onClick={() => navigate('/add')} aria-label="Add transaction">
+        <Icon name="plus" size={28} strokeWidth={2.5} />
+      </button>
     </div>
   )
 }

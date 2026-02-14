@@ -1,24 +1,9 @@
-import { createContext, useContext, useState, useEffect } from 'react'
+import { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import { useAuth } from './AuthContext'
+import { api } from '../api/client'
 
 const DataContext = createContext(null)
-const STORAGE_KEY = 'expense_tracker_data'
-const BUDGET_KEY = 'expense_tracker_budget'
-
-const DEMO_TRANSACTIONS = [
-  { id: '0', name: 'Salary', type: 'received', amount: 75000, date: new Date().toISOString(), icon: 'dollar' },
-  { id: '1', name: 'Rahul', type: 'received', amount: 5000, date: new Date().toISOString(), icon: 'user' },
-  { id: '2', name: 'Flipkart', type: 'paid', amount: -2499, date: new Date().toISOString(), icon: 'shopping', category: 'wants' },
-  { id: '3', name: 'Swiggy', type: 'paid', amount: -450, date: new Date(Date.now() - 864e5).toISOString(), icon: 'shopping', category: 'wants' },
-  { id: '4', name: 'Amazon Pay', type: 'paid', amount: -1200, date: new Date(Date.now() - 2 * 864e5).toISOString(), icon: 'wallet', category: 'wants' },
-]
-
 const DEFAULT_BUDGET_RULE = { needs: 50, wants: 30, savings: 20 }
-
-function getCurrentMonthKey() {
-  const d = new Date()
-  return `${d.getFullYear()}-${d.getMonth()}`
-}
 
 function getMonthSpending(transactions) {
   const now = new Date()
@@ -35,44 +20,64 @@ export function DataProvider({ children }) {
   const [transactions, setTransactions] = useState([])
   const [monthlyBudget, setMonthlyBudgetState] = useState(0)
   const [budgetRule, setBudgetRuleState] = useState(DEFAULT_BUDGET_RULE)
-  const [initialized, setInitialized] = useState(false)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
 
-  useEffect(() => {
+  const fetchData = useCallback(async () => {
     if (!user) return
-    const key = `${STORAGE_KEY}_${user.id}`
-    const budgetKey = `${BUDGET_KEY}_${user.id}`
-    const stored = localStorage.getItem(key)
-    const budgetStored = localStorage.getItem(budgetKey)
-    if (stored) {
-      try {
-        const data = JSON.parse(stored)
-        setTransactions(data.transactions?.length ? data.transactions : DEMO_TRANSACTIONS)
-      } catch {
-        setTransactions(DEMO_TRANSACTIONS)
+    setLoading(true)
+    setError(null)
+    try {
+      const [txRes, budgetRes] = await Promise.all([
+        api.getTransactions(),
+        api.getBudget(),
+      ])
+      setTransactions(txRes)
+      if (budgetRes) {
+        setMonthlyBudgetState(budgetRes.monthlyBudget ?? 0)
+        if (budgetRes.budgetRule?.needs != null) setBudgetRuleState(budgetRes.budgetRule)
       }
-    } else {
-      setTransactions(DEMO_TRANSACTIONS)
+    } catch (err) {
+      setError(err.message)
+      setTransactions([])
+    } finally {
+      setLoading(false)
     }
-    if (budgetStored) {
-      try {
-        const b = JSON.parse(budgetStored)
-        setMonthlyBudgetState(b.monthlyBudget ?? 0)
-        if (b.budgetRule?.needs != null) setBudgetRuleState(b.budgetRule)
-      } catch {}
-    }
-    setInitialized(true)
   }, [user?.id])
 
   useEffect(() => {
-    if (!user || !initialized) return
-    const key = `${STORAGE_KEY}_${user.id}`
-    const budgetKey = `${BUDGET_KEY}_${user.id}`
-    localStorage.setItem(key, JSON.stringify({ transactions }))
-    localStorage.setItem(budgetKey, JSON.stringify({ monthlyBudget, budgetRule }))
-  }, [user?.id, transactions, monthlyBudget, budgetRule, initialized])
+    if (!user) {
+      setTransactions([])
+      setMonthlyBudgetState(0)
+      setBudgetRuleState(DEFAULT_BUDGET_RULE)
+      setLoading(false)
+      return
+    }
+    fetchData()
+  }, [user?.id, fetchData])
 
-  const setMonthlyBudget = (val) => setMonthlyBudgetState(Math.max(0, Number(val) || 0))
-  const setBudgetRule = (rule) => setBudgetRuleState(rule)
+  const setMonthlyBudget = useCallback(async (val) => {
+    const n = Math.max(0, Number(val) || 0)
+    const prev = monthlyBudget
+    setMonthlyBudgetState(n)
+    if (!user) return
+    try {
+      await api.putBudget({ monthlyBudget: n, budgetRule })
+    } catch {
+      setMonthlyBudgetState(prev)
+    }
+  }, [user?.id, budgetRule, monthlyBudget])
+
+  const setBudgetRule = useCallback(async (rule) => {
+    const prev = { ...budgetRule }
+    setBudgetRuleState(rule)
+    if (!user) return
+    try {
+      await api.putBudget({ monthlyBudget, budgetRule: rule })
+    } catch {
+      setBudgetRuleState(prev)
+    }
+  }, [user?.id, monthlyBudget, budgetRule])
 
   const balance = transactions.reduce((s, t) => s + t.amount, 0)
   const dailyChange = transactions
@@ -90,28 +95,64 @@ export function DataProvider({ children }) {
     savings: monthlyBudget * (budgetRule.savings / 100),
   }
 
-  const addTransaction = (t, opts = {}) => {
+  const addTransaction = useCallback(async (t, opts = {}) => {
     const icon = t.type === 'paid' ? 'wallet' : 'dollar'
     const category = t.type === 'paid' ? (t.category || 'wants') : null
-    const newTx = { ...t, icon: t.icon || icon, category, id: crypto.randomUUID(), date: new Date().toISOString() }
-    setTransactions(prev => {
-      const next = [newTx, ...prev]
-      if (t.type === 'paid' && monthlyBudget > 0 && category && opts.onOverBudget) {
-        const afterSpending = getMonthSpending(next)
-        const limit = budgetLimits[category]
-        const spent = afterSpending[category]
-        if (spent > limit) {
-          setTimeout(() => opts.onOverBudget(category, spent, limit), 100)
+    const body = {
+      name: t.name,
+      type: t.type,
+      amount: Math.abs(t.amount),
+      icon: t.icon || icon,
+      category,
+    }
+    try {
+      const newTx = await api.addTransaction(body)
+      setTransactions(prev => {
+        const next = [newTx, ...prev]
+        if (t.type === 'paid' && monthlyBudget > 0 && category && opts.onOverBudget) {
+          const afterSpending = getMonthSpending(next)
+          const limit = monthlyBudget * (budgetRule[category] || 0) / 100
+          const spent = afterSpending[category]
+          if (spent > limit) setTimeout(() => opts.onOverBudget(category, spent, limit), 100)
         }
-      }
-      return next
-    })
-  }
+        return next
+      })
+    } catch (err) {
+      if (opts.onError) opts.onError(err)
+      throw err
+    }
+  }, [monthlyBudget, budgetRule])
+
+  const updateTransaction = useCallback(async (id, t, opts = {}) => {
+    const icon = t.type === 'paid' ? 'wallet' : 'dollar'
+    const category = t.type === 'paid' ? (t.category || 'wants') : null
+    const body = {
+      name: t.name,
+      type: t.type,
+      amount: Math.abs(t.amount),
+      icon: t.icon || icon,
+      category,
+    }
+    try {
+      const updated = await api.updateTransaction(id, body)
+      setTransactions(prev => prev.map(x => (x.id === id ? updated : x)))
+    } catch (err) {
+      if (opts.onError) opts.onError(err)
+      throw err
+    }
+  }, [])
+
+  const deleteTransaction = useCallback(async (id) => {
+    await api.deleteTransaction(id)
+    setTransactions(prev => prev.filter(x => x.id !== id))
+  }, [])
 
   return (
     <DataContext.Provider value={{
       transactions,
       addTransaction,
+      updateTransaction,
+      deleteTransaction,
       balance,
       dailyChange,
       monthlyBudget,
@@ -120,6 +161,9 @@ export function DataProvider({ children }) {
       budgetLimits,
       budgetRule,
       setBudgetRule,
+      loading,
+      error,
+      refetch: fetchData,
     }}>
       {children}
     </DataContext.Provider>

@@ -26,9 +26,11 @@ export default function AddExpense() {
 
   useEffect(() => {
     const t = searchParams.get('type')
+    const cat = searchParams.get('category')
     if (t === 'income') setType('income')
     else if (t === 'transfer') { setType('expense'); setNote('Transfer'); setCategory('wants'); }
     else setType('expense')
+    if (cat && ['needs', 'wants', 'savings'].includes(cat)) setCategory(cat)
   }, [searchParams])
 
   const handleKey = (key) => {
@@ -53,7 +55,8 @@ export default function AddExpense() {
     })
   }
 
-  const handleSend = () => {
+  const [sending, setSending] = useState(false)
+  const handleSend = async () => {
     const amt = parseFloat(amount) || 0
     if (amt <= 0) return
     const signed = type === 'expense' ? -amt : amt
@@ -64,15 +67,22 @@ export default function AddExpense() {
         showBudgetNotification(cat, spent, limit)
       },
     } : {}
-    addTransaction({
-      name: note || (type === 'expense' ? 'Expense' : 'Income'),
-      type: type === 'expense' ? 'paid' : 'received',
-      amount: signed,
-      icon: type === 'expense' ? 'wallet' : 'dollar',
-      category: type === 'expense' ? category : undefined,
-    }, opts)
-    showToast(type === 'income' ? 'Income added!' : 'Transaction added!')
-    navigate('/')
+    setSending(true)
+    try {
+      await addTransaction({
+        name: note || (type === 'expense' ? 'Expense' : 'Income'),
+        type: type === 'expense' ? 'paid' : 'received',
+        amount: signed,
+        icon: type === 'expense' ? 'wallet' : 'dollar',
+        category: type === 'expense' ? category : undefined,
+      }, opts)
+      showToast(type === 'income' ? 'Income added!' : 'Transaction added!')
+      navigate('/')
+    } catch (err) {
+      showToast(err.message || 'Failed to save transaction')
+    } finally {
+      setSending(false)
+    }
   }
 
   const numAmount = parseFloat(amount) || 0
@@ -157,7 +167,7 @@ export default function AddExpense() {
       <button
         className="send-btn"
         onClick={handleSend}
-        disabled={!isValid}
+        disabled={!isValid || sending}
       >
         Send
       </button>

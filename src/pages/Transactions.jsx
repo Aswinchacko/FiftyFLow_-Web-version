@@ -1,7 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useData } from '../context/DataContext'
+import { useToast } from '../context/ToastContext'
 import { Icon } from '../components/Icons'
+import { EditTransactionModal } from '../components/EditTransactionModal'
+import { DeleteConfirmModal } from '../components/DeleteConfirmModal'
 import { formatINRShort } from '../utils/format'
 import './Transactions.css'
 
@@ -19,10 +22,41 @@ function groupByDate(transactions) {
 }
 
 export default function Transactions() {
-  const { transactions } = useData()
+  const { transactions, updateTransaction, deleteTransaction, budgetRule } = useData()
   const navigate = useNavigate()
+  const showToast = useToast()
   const [search, setSearch] = useState('')
   const [showSearch, setShowSearch] = useState(false)
+  const [editingTx, setEditingTx] = useState(null)
+  const [deletingTx, setDeletingTx] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+
+  const handleUpdate = async (payload) => {
+    setSaving(true)
+    try {
+      await updateTransaction(editingTx.id, payload)
+      showToast('Transaction updated!')
+      setEditingTx(null)
+    } catch (err) {
+      showToast(err.message || 'Failed to update')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const handleDelete = async (t) => {
+    setDeleting(true)
+    try {
+      await deleteTransaction(t.id)
+      showToast('Transaction deleted')
+      setDeletingTx(null)
+    } catch (err) {
+      showToast(err.message || 'Failed to delete')
+    } finally {
+      setDeleting(false)
+    }
+  }
   const filtered = search
     ? transactions.filter(t => t.name.toLowerCase().includes(search.toLowerCase()))
     : transactions
@@ -77,12 +111,42 @@ export default function Transactions() {
                   <span className={`tx-amount ${t.amount >= 0 ? 'positive' : 'negative'}`}>
                     {formatINRShort(t.amount)}
                   </span>
+                  <div className="tx-actions">
+                    <button
+                      className="tx-action-btn"
+                      onClick={() => setEditingTx(t)}
+                      aria-label="Edit"
+                    >
+                      <Icon name="pencil" size={18} />
+                    </button>
+                    <button
+                      className="tx-action-btn tx-action-delete"
+                      onClick={() => setDeletingTx(t)}
+                      aria-label="Delete"
+                    >
+                      <Icon name="delete" size={18} />
+                    </button>
+                  </div>
                 </div>
               ))}
             </section>
           ))
         )}
       </div>
+
+      <EditTransactionModal
+        transaction={editingTx}
+        budgetRule={budgetRule}
+        onClose={() => setEditingTx(null)}
+        onSave={handleUpdate}
+        loading={saving}
+      />
+      <DeleteConfirmModal
+        transaction={deletingTx}
+        onClose={() => setDeletingTx(null)}
+        onConfirm={handleDelete}
+        loading={deleting}
+      />
     </div>
   )
 }

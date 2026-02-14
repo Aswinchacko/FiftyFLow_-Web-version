@@ -1,0 +1,101 @@
+.edit-modal-note {
+  width: 100%;
+  min-height: 48px;
+  padding: 14px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 16px;
+  margin-bottom: 20px;
+  background: var(--surface);
+  color: var(--text);
+  transition: border-color var(--transition);
+}
+.edit-modal-note:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.edit-modal-note::placeholder { color: var(--muted); }
+
+.edit-modal-type {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.edit-modal-type button {
+  flex: 1;
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.edit-modal-type button.active {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+  border-color: transparent;
+  color: #fff;
+}
+
+.edit-modal-category { margin-bottom: 16px; }
+.edit-modal-category .category-toggle {
+  display: flex;
+  gap: 8px;
+}
+.edit-modal-category .category-btn {
+  flex: 1;
+  min-height: 40px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-elevated);
+  border: 1px solid var(--border);
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--muted);
+}
+.edit-modal-category .category-btn.active {
+  background: linear-gradient(135deg, var(--accent) 0%, var(--accent-hover) 100%);
+  border-color: transparent;
+  color: #fff;
+}
+.edit-modal-category .category-label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.edit-modal-amount {
+  text-align: center;
+  margin-bottom: 16px;
+}
+.edit-modal-amount-val {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.edit-modal-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.edit-modal-key {
+  min-height: 52px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: var(--text);
+}
+.edit-modal-key:active {
+  background: var(--surface-hover);
+  transform: scale(0.97);
+}
+.edit-modal-key.key-back {
+  font-size: 1rem;
+  color: var(--muted);
+}

@@ -62,7 +62,7 @@ export default function Settings() {
 
       <section className="budget-setting">
         <div className="budget-setting-header">
-          <label className="budget-setting-label">Monthly budget</label>
+          <label className="budget-setting-label">Monthly salary / budget</label>
           {!editingBudget ? (
             <div className="budget-setting-actions">
               <span className="budget-display">{monthlyBudget > 0 ? `₹${Number(monthlyBudget).toLocaleString('en-IN')}` : 'Not set'}</span>
@@ -86,7 +86,7 @@ export default function Settings() {
             <button type="button" className="btn-cancel" onClick={() => { setEditingBudget(false); setDraftBudget(monthlyBudget || '') }}>Cancel</button>
           </div>
         )}
-        <p className="budget-setting-desc">Total income to split across categories.</p>
+        <p className="budget-setting-desc">Your income to split across Needs, Wants & Savings.</p>
 
         <div className="budget-pct-header">
           <label className="budget-setting-label">Split</label>
@@ -131,16 +131,15 @@ export default function Settings() {
             ].map(({ key, label, pct, desc, limit, spent, invert }) => {
               const left = Math.max(0, limit - spent)
               const over = spent - limit
-              const ok = invert ? over >= 0 : over <= 0
               const overLimit = over > 0
               const displayVal = invert
                 ? (overLimit ? `+${formatINR(over)}` : formatINR(left))
                 : (overLimit ? `−${formatINR(over)}` : formatINR(left))
               return (
-                <div key={key} className={`budget-card-modern ${overLimit && !invert ? 'over' : ok ? 'ok' : 'under'}`}>
+                <div key={key} className={`budget-card-modern ${overLimit ? 'over' : (spent > 0 || !invert) ? 'ok' : 'under'}`}>
                   <div className="budget-card-header">
                     <span className="budget-card-label">{label} — {pct}</span>
-                    <span className={`budget-card-value ${(!invert && overLimit) ? 'danger' : (invert && !overLimit) ? 'muted' : 'success'}`}>{displayVal}</span>
+                    <span className={`budget-card-value ${overLimit ? 'danger' : (invert && spent < limit) ? 'muted' : 'success'}`}>{displayVal}</span>
                   </div>
                   <p className="budget-card-desc">{desc}</p>
                   <div className="budget-card-progress">
@@ -148,11 +147,15 @@ export default function Settings() {
                       className="budget-card-fill"
                       style={{
                         width: `${Math.min(100, limit > 0 ? (spent / limit) * 100 : 0)}%`,
-                        background: invert && overLimit ? 'var(--success)' : overLimit && !invert ? 'var(--danger)' : 'var(--accent)',
+                        background: overLimit ? 'var(--danger)' : 'var(--accent)',
                       }}
                     />
                   </div>
-                  <span className="budget-card-meta">{formatINR(spent)} of {formatINR(limit)} {invert ? 'saved' : 'spent'}</span>
+                  <span className="budget-card-meta">
+                    {invert
+                      ? (overLimit ? `${formatINR(limit)} allotted for savings — ${formatINR(spent)} used (over by ${formatINR(over)})` : `${formatINR(limit)} allotted — ${formatINR(spent)} used`)
+                      : (overLimit ? `${formatINR(limit)} allotted for ${label.toLowerCase()} — ${formatINR(spent)} spent (over by ${formatINR(over)})` : `${formatINR(limit)} allotted — ${formatINR(spent)} spent`)}
+                  </span>
                 </div>
               )
             })}
